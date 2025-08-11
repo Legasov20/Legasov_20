@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sam — AI Chat & Image</title>
+<style>
+  :root{
+    --bg-a:#f5f7fb; --panel:#ffffff; --muted:#6b7280;
+    --accent-1:#7cc5ff; --accent-2:#b28cff;
+    --card-shadow: 0 10px 30px rgba(16,24,40,0.08);
+  }
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  body{
+    background: linear-gradient(180deg,var(--bg-a),#ffffff);
+    color:#0f1724;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:28px;
+  }
+
+  /* Container */
+  .frame{
+    width:100%;
+    max-width:1200px;
+    border-radius:14px;
+    box-shadow: var(--card-shadow);
+    overflow:hidden;
+    background: linear-gradient(180deg,#fff,#fbfdff);
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:0;
+  }
+
+  /* Sidebar */
+  .sidebar{
+    padding:22px;
+    border-right:1px solid rgba(15,23,36,0.04);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    background: linear-gradient(180deg, rgba(124,197,255,0.04), rgba(178,140,255,0.02));
+  }
+
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo-box{
+    width:56px;height:56px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;
+    color:#002034;font-weight:700;font-size:20px;
+  }
+  .brand h1{margin:0;font-size:18px}
+  .brand p{margin:2px 0 0 0;color:var(--muted);font-size:13px}
+
+  .section-title{font-size:13px;color:var(--muted);margin-top:6px}
+  input[type="text"], textarea, select {
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid rgba(15,23,36,0.06);
+    background:transparent;
+    outline:none;
+    font-size:14px;
+    color:#0f1724;
+    box-sizing:border-box;
+  }
+  .controls { display:flex; gap:8px; align-items:center; margin-top:6px; }
+  .btn {
+    padding:9px 12px; border-radius:10px; border:none; cursor:pointer; font-weight:600;
+    background: linear-gradient(90deg,var(--accent-1),var(--accent-2)); color:#012034;
+  }
+  .btn.ghost { background:transparent; border:1px solid rgba(15,23,36,0.06); color:#0f1724; font-weight:500; }
+
+  .hint{font-size:12px;color:var(--muted)}
+  .spacer{flex:1}
+
+  /* Main content (chat + image) */
+  .main {
+    display:flex;
+    flex-direction:column;
+    min-height:640px;
+  }
+  .header {
+    padding:18px 22px;
+    border-bottom:1px solid rgba(15,23,36,0.04);
+    display:flex; align-items:center; gap:12px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.6), transparent);
+  }
+  .header h2{margin:0;font-size:18px}
+  .header p{margin:0;color:var(--muted);font-size:13px}
+
+  .workspace{display:flex; flex-direction:column; gap:0; flex:1; overflow:hidden}
+
+  .chat-area{
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    overflow:auto;
+    flex:1;
+    background:linear-gradient(180deg, rgba(250,251,255,0.6), transparent);
+  }
+
+  .bubble{max-width:78%; padding:12px 14px; border-radius:12px; line-height:1.45; white-space:pre-wrap; box-shadow: 0 6px 18px rgba(2,6,23,0.03);}
+  .bubble.user { align-self:flex-end; background:linear-gradient(90deg, rgba(124,197,255,0.12), rgba(178,140,255,0.06)); color:#021428; }
+  .bubble.sam { align-self:flex-start; background:#fff; color:#0f1724; border:1px solid rgba(15,23,36,0.03); }
+
+  .composer {
+    display:flex;
+    gap:10px;
+    padding:14px;
+    border-top:1px solid rgba(15,23,36,0.04);
+    align-items:center;
+    background:linear-gradient(180deg, transparent, rgba(248,249,255,0.8));
+  }
+  .composer input { padding:12px 14px; border-radius:10px; border:1px solid rgba(15,23,36,0.06); flex:1; }
+
+  /* Image panel inside main area */
+  .image-panel {
+    padding:18px;
+    border-top:1px solid rgba(15,23,36,0.04);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.5), transparent);
+  }
+
+  .img-output { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+  .img-card { width:220px; border-radius:10px; overflow:hidden; background:#fff; border:1px solid rgba(15,23,36,0.03); box-shadow:0 6px 16px rgba(2,6,23,0.04); padding:8px; }
+  .img-card img{ width:100%; height:auto; display:block; border-radius:6px; }
+
+  /* responsive */
+  @media (max-width:980px){
+    .frame{ grid-template-columns: 1fr; }
+    .sidebar{ order:2; }
+    .main{ order:1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame" role="application" aria-label="Sam AI interface">
+  <!-- Sidebar -->
+  <aside class="sidebar" aria-label="Controls">
+    <div class="brand" aria-hidden="false">
+      <div class="logo-box" aria-hidden="true">S</div>
+      <div>
+        <h1>Sam</h1>
+        <p class="subtitle">Professional assistant for African studies, maths, engineering & code</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Session token (optional)</div>
+      <div class="tokenRow" style="display:flex;gap:8px;margin-top:8px;">
+        <input id="tokenInput" type="text" placeholder="Paste Hugging Face token (optional)">
+        <button id="storeToken" class="btn ghost">Use</button>
+      </div>
+      <div class="hint">Token stored only in this browser session. Leave blank to attempt anonymous usage.</div>
+    </div>
+
+    <div>
+      <div class="section-title">Model selection</div>
+      <select id="llmSelect" style="margin-top:8px">
+        <option value="HuggingFaceH4/zephyr-7b-alpha">Zephyr-7B (instruction)</option>
+        <option value="mistralai/Mistral-7B-Instruct-v0.2">Mistral-7B-Instruct</option>
+        <option value="TheBloke/vicuna-7b-1.1-HF">Vicuna-7B</option>
+      </select>
+    </div>
+
+    <div>
+      <div class="section-title">Image model</div>
+      <select id="imgSelect" style="margin-top:8px">
+        <option value="stabilityai/stable-diffusion-2">Stable Diffusion v2</option>
+        <option value="stabilityai/stable-diffusion-xl-base-1.0">SDXL Base</option>
+      </select>
+      <div style="margin-top:10px">
+        <button id="genSample" class="btn">Generate Sample</button>
+      </div>
+      <div class="hint" style="margin-top:8px">Images use Hugging Face Inference. A token improves reliability.</div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div style="font-size:12px;color:var(--muted)">
+      <div><strong>Privacy:</strong> tokens stay in sessionStorage only.</div>
+      <div style="margin-top:6px">Deploy on GitHub Pages: upload this single HTML file as <code>index.html</code>.</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" aria-live="polite">
+    <div class="header">
+      <div>
+        <h2>Sam — AI Chat & Image Generation</h2>
+        <p class="hint">All assistant replies are normalized to begin with <code>hello, i am Sam,</code></p>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div id="chatArea" class="chat-area" role="log" aria-live="polite"></div>
+
+      <div class="composer" aria-label="Composer">
+        <input id="composer" type="text" placeholder="Ask about African history, maths, engineering, or request an image. Press Enter to send.">
+        <button id="sendBtn" class="btn">Send</button>
+        <button id="imageBtn" class="btn ghost">Image</button>
+      </div>
+
+      <div class="image-panel" aria-label="Image generator">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="imagePrompt" type="text" placeholder="Image prompt (or use composer and press Image)">
+          <button id="generateImageBtn" class="btn">Generate</button>
+        </div>
+        <div class="img-output" id="imgOutput" aria-live="polite"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* Sam AI — single file client using Hugging Face inference (no embedded keys).
+   Behavior:
+   - Optional token stored in sessionStorage (key: sam_hf_token_v1)
+   - Chat model: selected from sidebar; request built with system preface
+   - All assistant outputs are forced/normalized to start with "hello, i am Sam,"
+*/
+
+const HF_API_BASE = "https://api-inference.huggingface.co/models/";
+const S_TOKEN_KEY = 'sam_hf_token_v1';
+
+// elements
+const chatArea = document.getElementById('chatArea');
+const composer = document.getElementById('composer');
+const sendBtn = document.getElementById('sendBtn');
+const imageBtn = document.getElementById('imageBtn');
+const generateImageBtn = document.getElementById('generateImageBtn');
+const imagePrompt = document.getElementById('imagePrompt');
+const imgOutput = document.getElementById('imgOutput');
+const llmSelect = document.getElementById('llmSelect');
+const imgSelect = document.getElementById('imgSelect');
+const tokenInput = document.getElementById('tokenInput');
+const storeToken = document.getElementById('storeToken');
+const genSample = document.getElementById('genSample');
+
+function getToken(){ return sessionStorage.getItem(S_TOKEN_KEY) || ''; }
+function setToken(t){ if(t) sessionStorage.setItem(S_TOKEN_KEY, t); else sessionStorage.removeItem(S_TOKEN_KEY); }
+
+// init token input
+tokenInput.value = getToken();
+storeToken.addEventListener('click', ()=>{
+  setToken(tokenInput.value.trim());
+  alert(tokenInput.value.trim() ? 'Token stored for session.' : 'Token cleared.');
+});
+
+// small helpers
+function appendUser(text){
+  const el = document.createElement('div'); el.className='bubble user'; el.textContent = text; chatArea.appendChild(el); chatArea.scrollTop = chatArea.scrollHeight;
+}
+function appendSam(text){
+  const el = document.createElement('div'); el.className='bubble sam'; el.textContent = text; chatArea.appendChild(el); chatArea.scrollTop = chatArea.scrollHeight;
+}
+function appendSamHtml(node){
+  const el = document.createElement('div'); el.className='bubble sam'; el.appendChild(node); chatArea.appendChild(el); chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+// greeting enforcement
+function enforceGreeting(text){
+  if(!text) return "hello, i am Sam, (no reply)";
+  const lower = text.toLowerCase();
+  if(lower.startsWith("hello, i am sam")){
+    const idx = lower.indexOf("hello, i am sam") + "hello, i am sam".length;
+    const rest = text.slice(idx);
+    return "hello, i am Sam," + (rest.startsWith(' ') ? rest : ' ' + rest.trim());
+  } else {
+    return "hello, i am Sam, " + text.trim();
+  }
+}
+
+// initial greeting
+appendSam("hello, i am Sam, ready to assist with knowledge, analysis, and image generation.");
+
+// call LLM (text)
+async function callLLM(userPrompt){
+  const model = llmSelect.value;
+  const url = HF_API_BASE + encodeURIComponent(model);
+  const token = getToken();
+  const headers = { "Content-Type": "application/json" };
+  if(token) headers["Authorization"] = "Bearer " + token;
+
+  // System preface asking model to start with greeting; we still normalize output afterward.
+  const systemPreface = `You are "Sam", an expert assistant in African studies, mathematics, engineering, and coding. ALWAYS BEGIN every user-visible reply exactly with: hello, i am Sam\nFollowed by a comma and a space, then your reply.\n\nNow answer the following prompt:\n\n`;
+
+  const body = JSON.stringify({ inputs: systemPreface + userPrompt, parameters: { max_new_tokens: 512 } , options: { wait_for_model: true } });
+
+  try {
+    const resp = await fetch(url, { method: 'POST', headers, body });
+    if(!resp.ok){
+      const txt = await resp.text();
+      throw new Error(`${resp.status} ${txt.substring(0,300)}`);
+    }
+    const contentType = resp.headers.get('content-type') || '';
+    if(contentType.includes('application/json')){
+      const j = await resp.json();
+      // try common fields
+      let out = "";
+      if(Array.isArray(j) && j[0] && (j[0].generated_text || j[0].generated_text)) out = j[0].generated_text || "";
+      else if(j.generated_text) out = j.generated_text;
+      else if(j[0] && j[0].generated_text) out = j[0].generated_text;
+      else out = typeof j === 'string' ? j : JSON.stringify(j).slice(0,1200);
+      return enforceGreeting(out);
+    } else {
+      const txt = await resp.text();
+      return enforceGreeting(txt);
+    }
+  } catch(e){
+    return "hello, i am Sam, I couldn't reach the model: " + e.message;
+  }
+}
+
+// call image model
+async function callImageModel(prompt){
+  const model = imgSelect.value;
+  const url = HF_API_BASE + encodeURIComponent(model);
+  const token = getToken();
+  const headers = { "Content-Type":"application/json" };
+  if(token) headers["Authorization"] = "Bearer " + token;
+
+  try {
+    const resp = await fetch(url, { method:'POST', headers, body: JSON.stringify({ inputs: prompt }), });
+    if(!resp.ok){
+      const txt = await resp.text();
+      throw new Error(`${resp.status} ${txt.substring(0,300)}`);
+    }
+    const ct = resp.headers.get('content-type') || '';
+    if(ct.includes('application/json')){
+      const j = await resp.json();
+      // Many HF image endpoints return base64 in various fields
+      if(j && j.images && j.images[0]) return { b64: j.images[0] };
+      if(j && j[0] && j[0].generated_image) return { b64: j[0].generated_image };
+      if(j && j.data && j.data[0] && j.data[0].b64_json) return { b64: j.data[0].b64_json };
+      if(j && j.artifacts && j.artifacts[0] && j.artifacts[0].base64) return { b64: j.artifacts[0].base64 };
+      // fallback: if it's JSON but not expected, return error text
+      return { error: "Unexpected JSON image response" };
+    } else {
+      // binary image -> blob
+      const blob = await resp.blob();
+      const b64 = await blobToBase64(blob);
+      return { b64 };
+    }
+  } catch(e){
+    return { error: e.message };
+  }
+}
+
+function blobToBase64(blob){
+  return new Promise((resolve) => {
+    const fr = new FileReader();
+    fr.onloadend = ()=> resolve(fr.result.split(',')[1]);
+    fr.readAsDataURL(blob);
+  });
+}
+
+// UI flows
+async function sendMessageFlow(text){
+  appendUser(text);
+  const thinking = document.createElement('div'); thinking.className='bubble sam'; thinking.textContent='Sam is composing...'; chatArea.appendChild(thinking); chatArea.scrollTop = chatArea.scrollHeight;
+  const reply = await callLLM(text);
+  thinking.remove();
+  appendSam(reply);
+}
+
+async function generateImageFlow(prompt){
+  appendUser(prompt);
+  appendSam("hello, i am Sam, generating image...");
+  const res = await callImageModel(prompt);
+  // remove last 'generating' bubble if present
+  const bubbles = Array.from(chatArea.getElementsByClassName('bubble'));
+  const last = bubbles[bubbles.length-1];
+  if(last && last.textContent && last.textContent.includes('generating image')) last.remove();
+
+  if(res.error){
+    appendSam("hello, i am Sam, I couldn't create the image: " + res.error);
+    return;
+  }
+  if(res.b64){
+    // show image in image output area and also insert bubble
+    const container = document.createElement('div');
+    const caption = document.createElement('div'); caption.textContent = enforceGreeting('here is the image I generated for you:'); caption.style.marginBottom='8px';
+    const img = document.createElement('img'); img.src = 'data:image/png;base64,' + res.b64; img.style.maxWidth='360px'; img.style.borderRadius='8px';
+    container.appendChild(caption); container.appendChild(img);
+    appendSamHtml(container);
+    // also append to persistent image gallery
+    const card = document.createElement('div'); card.className='img-card';
+    const i = document.createElement('img'); i.src = img.src; card.appendChild(i);
+    imgOutput.prepend(card);
+    return;
+  }
+  appendSam("hello, i am Sam, unexpected image response.");
+}
+
+// Event bindings
+sendBtn.addEventListener('click', ()=> {
+  const t = composer.value.trim();
+  if(!t) return;
+  composer.value = '';
+  sendMessageFlow(t);
+});
+composer.addEventListener('keydown', (e)=> { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendBtn.click(); } });
+
+imageBtn.addEventListener('click', ()=> {
+  const t = composer.value.trim() || prompt("Describe the image you want:");
+  if(!t) return;
+  generateImageFlow(t);
+});
+generateImageBtn.addEventListener('click', ()=> {
+  const p = imagePrompt.value.trim();
+  if(!p) return;
+  imagePrompt.value = '';
+  generateImageFlow(p);
+});
+
+genSample.addEventListener('click', ()=>{
+  const sample = "A cinematic portrait of an engineer under an acacia tree at golden hour, ultra-detailed, warm film tones";
+  imagePrompt.value = sample;
+  generateImageBtn.click();
+});
+
+// initial anonymous warning if no token
+if(!getToken()){
+  appendSam("hello, i am Sam, note: for best reliability and throughput consider pasting a Hugging Face token in the left panel. Anonymous requests may be rate-limited or unavailable.");
+}
+</script>
+</body>
+</html>
